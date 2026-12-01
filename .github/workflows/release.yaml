@@ -37,6 +37,16 @@ jobs:
       - name: "Checkout the repository"
         uses: actions/checkout@v4
 
+      - name: Extract changelog entry
+        id: changelog
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          # Extracts text between the matching version header and the next '## ' header
+          NOTES=$(awk "/^## \[?$VERSION\]?/{flag=1; next} /^## /{flag=0} flag" CHANGELOG.md)
+          echo "notes<<EOF" >> $GITHUB_OUTPUT
+          echo "$NOTES" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+          
       - name: "Setup node"
         uses: actions/setup-node@v4
         with:
