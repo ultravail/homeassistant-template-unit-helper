@@ -8,9 +8,10 @@ numeric values, and [value, unit] arrays.
 import pint
 #import asyncio
 import logging
+import inspect
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.template import TemplateState, TemplateEnvironment
+from homeassistant.helpers.template import Template, TemplateState, TemplateEnvironment
 from homeassistant.helpers.template.extensions.base import (
     BaseTemplateExtension,
     TemplateFunction,
@@ -23,17 +24,28 @@ NO_DIMENSION = ureg.Unit('dimensionless')
 
 def pint_unit(u):
     return ureg.Unit(u)
-    """
-    Sometimes we get an error about async operations in Pint.
-    However, as of now I was not able to fix that issue.
-    Below code did not work at all.
-    
-    #loop = asyncio.get_event_loop()
-    #if loop is None:
-    #    return asyncio.run(pint.Unit(u))
-    #else:
-    #    return loop.run_until_complete(pint.Unit(u))
-    """
+
+def _get_calling_template() -> str:
+    """Walk the call stack to find the Home Assistant Template being rendered."""
+    for frame_info in inspect.stack():
+        local_self = frame_info.frame.f_locals.get("self")
+        if isinstance(local_self, Template):
+            return local_self.template
+    return "<unknown template>"
+
+
+"""
+Sometimes we get an error about async operations in Pint.
+However, as of now I was not able to fix that issue.
+Below code did not work at all.
+
+#loop = asyncio.get_event_loop()
+#if loop is None:
+#    return asyncio.run(pint.Unit(u))
+#else:
+#    return loop.run_until_complete(pint.Unit(u))
+"""
+
 
 class UnitHelperTemplateExtension(BaseTemplateExtension):
 
@@ -178,7 +190,8 @@ class UnitHelperTemplateExtension(BaseTemplateExtension):
                     state = self.hass.states.get(expr[7:])
                     if state is None:
                         #raise ValueError(f"State {expr} not found")
-                        logger.warning(f"State states.{expr} not found")
+                        tpl = _get_calling_template()
+                        logger.warning(f"State states.{expr} not found - target_unit: {target_unit}, default_value: {default_value}, template: {tpl}")
                         return None
                     expr = TemplateState(self.hass, state)
                 else:
@@ -186,7 +199,8 @@ class UnitHelperTemplateExtension(BaseTemplateExtension):
                     state = self.hass.states.get(expr)
                     if state is None:
                         #raise ValueError(f"State states.{expr} not found")
-                        logger.warning(f"State states.{expr} not found")
+                        tpl = _get_calling_template()
+                        logger.warning(f"State states.{expr} not found - target_unit: {target_unit}, default_value: {default_value}, template: {tpl}")
                         return None
                     expr = TemplateState(self.hass, state)
 
