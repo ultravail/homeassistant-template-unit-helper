@@ -4,6 +4,7 @@
   "codeowners": [
     "@ultravail"
   ],
+  "after_dependencies": ["template"],
   "config_flow": false,
   "documentation": "https://github.com/ultravail/homeassistant-template-unit-helper",
   "integration_type": "helper",

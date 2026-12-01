@@ -45,6 +45,8 @@ def _patch_template_environment() -> None:
 
     patched_init._unit_helper_patched = True
     template.TemplateEnvironment.__init__ = patched_init
+    if hasattr(template, "_ALL_EXTENSIONS"):
+        template._ALL_EXTENSIONS.append(helpers.UnitHelperTemplateExtension)
 
 
 _patch_template_environment()
