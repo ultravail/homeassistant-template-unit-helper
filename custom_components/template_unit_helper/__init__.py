@@ -4,14 +4,15 @@ import logging
 logger = logging.getLogger(__name__)
 logger.info(f"Template Unit Helper integration startup")
 
+from functools import wraps
 from homeassistant.components.template import DOMAIN as TEMPLATE_DOMAIN
 from homeassistant.const import SERVICE_RELOAD
 
-from homeassistant.exceptions import ServiceNotFound
 from homeassistant.components.light import PLATFORM_SCHEMA as LIGHT_PLATFORM_SCHEMA
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import template
+import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.template.extensions.base import (
     BaseTemplateExtension,
     TemplateFunction,
@@ -22,11 +23,32 @@ from . import helpers
 
 DOMAIN = "template_unit_helper"
 
+CONFIG_SCHEMA = cv.empty_config_schema(DOMAIN)
+
 # Validation of the user's configuration
-PLATFORM_SCHEMA = LIGHT_PLATFORM_SCHEMA.extend({})
+#PLATFORM_SCHEMA = LIGHT_PLATFORM_SCHEMA.extend({})
 
 # Keep a global flag to prevent registering the extension multiple times on reload
 _EXTENSION_LOADED = False
+
+
+def _patch_template_environment() -> None:
+    if getattr(template.TemplateEnvironment.__init__, "_unit_helper_patched", False):
+        return
+
+    original_init = template.TemplateEnvironment.__init__
+
+    @wraps(original_init)
+    def patched_init(self, *args, **kwargs):
+        original_init(self, *args, **kwargs)
+        self.add_extension(helpers.UnitHelperTemplateExtension)
+
+    patched_init._unit_helper_patched = True
+    template.TemplateEnvironment.__init__ = patched_init
+
+
+_patch_template_environment()
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Template Unit Helper from a config entry."""
@@ -83,7 +105,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
     return True    
 
-
+"""
 _TE = template.TemplateEnvironment
 
 class UnitHelperTemplateEnvironment(_TE):
@@ -101,3 +123,4 @@ template.TemplateEnvironment = UnitHelperTemplateEnvironment
 # We add our extension
 if hasattr(template, "_ALL_EXTENSIONS"): 
     template._ALL_EXTENSIONS.append(helpers.UnitHelperTemplateExtension)
+"""
