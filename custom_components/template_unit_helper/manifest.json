@@ -5,7 +5,7 @@
   "codeowners": [
     "@ultravail"
   ],
-  "config_flow": false,
+  "config_flow": true,
   "documentation": "https://github.com/ultravail/homeassistant-template-unit-helper",
   "integration_type": "helper",
   "iot_class": "calculated",
